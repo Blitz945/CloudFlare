@@ -1,0 +1,14 @@
+# ============================================================
+#  PRUEBAS LOCALES DEL WORKER (npx wrangler dev)
+#  Copia este archivo como ".dev.vars" (sin .example) y rellénalo.
+#  ".dev.vars" está en .gitignore: NO se sube a GitHub.
+# ============================================================
+
+# >>> AQUÍ VA TU API KEY DE SENDGRID (empieza por "SG.") <<<
+SENDGRID_API_KEY=SG.pega_aqui_tu_api_key
+
+# Contraseña inventada por ti. Debe ser IDÉNTICA a la de Spring Boot.
+WORKER_SECRET=una_cadena_larga_y_aleatoria
+
+# Remitente verificado en SendGrid (Single Sender Verification)
+FROM_EMAIL=tucorreo@gmail.com

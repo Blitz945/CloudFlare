@@ -1,83 +1,56 @@
-# Sistema de envío de correos por capas
+# Sistema de Envío de Correos y Notificaciones
 
-```
-Usuario → Angular (4200) → Spring Boot (8080) → Cloudflare Worker → SendGrid → Bandeja destino
-```
+Aplicación web full-stack desarrollada bajo enfoque **SDD (Spec-Driven Development)** con **Angular 18**, **Spring Boot 3.3.5**, **MySQL** y **Cloudflare Workers + SendGrid**, desplegada íntegramente mediante CLI.
 
-| Carpeta     | Tecnología        | Responsabilidad                                         |
-|-------------|-------------------|---------------------------------------------------------|
-| `frontend/` | Angular 18        | Formulario y llamadas HTTP a Spring Boot                |
-| `backend/`  | Spring Boot 3.3   | Validar, 2 controladores, reenviar al Worker            |
-| `worker/`   | Cloudflare Worker | Guarda la API key de SendGrid y envía el correo         |
-
-## ¿DÓNDE VA CADA CLAVE?
-
-| Clave              | Dónde se guarda                                                                 | Quién la usa   |
-|--------------------|---------------------------------------------------------------------------------|----------------|
-| `SENDGRID_API_KEY` | **Solo en el Worker**: `npx wrangler secret put SENDGRID_API_KEY` (local: `worker/.dev.vars`) | Worker → SendGrid |
-| `FROM_EMAIL`       | Worker: `npx wrangler secret put FROM_EMAIL`                                    | Worker         |
-| `WORKER_SECRET`    | **En el Worker y en Spring Boot** (mismo valor). Spring: variable de entorno `WORKER_SECRET` (o `backend/src/main/resources/application.properties`) | Spring → Worker |
-| (ninguna)          | Angular **no** lleva claves                                                     | —              |
-
-## Requisitos
-Node.js 18+, Java 17, Maven, cuenta de Cloudflare y de SendGrid.
-
-## Paso 1: SendGrid
-1. Crea la cuenta. 2. *Settings → Sender Authentication → Single Sender Verification* y confirma el correo.
-3. *Settings → API Keys → Create API Key* (Restricted, solo **Mail Send**). Copia la clave (solo se muestra una vez).
-
-## Paso 2: Worker
-```bash
-cd worker
-npm install
-npx wrangler login
-npx wrangler secret put SENDGRID_API_KEY   # pega tu clave SG.xxx
-npx wrangler secret put WORKER_SECRET      # inventa una cadena larga
-npx wrangler secret put FROM_EMAIL         # remitente verificado
-npx wrangler deploy                        # te da la URL .workers.dev
-```
-Probar solo el Worker:
-```bash
-curl -X POST https://email-worker.TU_USUARIO.workers.dev \
-  -H "Content-Type: application/json" -H "X-Api-Secret: TU_WORKER_SECRET" \
-  -d '{"to":"tucorreo@gmail.com","subject":"Prueba","message":"Hola"}'
+```text
+Usuario → Angular (Frontend) → Spring Boot + MySQL (Backend) → Cloudflare Worker → SendGrid
 ```
 
-## Paso 3: Spring Boot
-```bash
-cd backend
-export WORKER_URL=https://email-worker.TU_USUARIO.workers.dev
-export WORKER_SECRET=la_misma_cadena_del_worker
-mvn spring-boot:run
-```
-(En Windows PowerShell: `$env:WORKER_URL="..."; $env:WORKER_SECRET="..."`.)
+## Documentación SDD (`Docs/Specs/`)
 
-Endpoints:
-- `POST /api/emails/send` (EmailController)
-- `GET /api/plantillas` y `GET /api/plantillas/{id}` (PlantillaController)
+- **[SPEC-01: Especificación Funcional, Contratos y Persistencia MySQL](Docs/Specs/01-spec.md)** — Arquitectura, esquema de base de datos (`plantillas`), contratos REST y criterios de aceptación.
+- **[SPEC-02: Especificación de Infraestructura y Despliegue por CLI](Docs/Specs/02-spec-despliegue-cli.md)** — Configuración de variables/secretos, comandos `wrangler` y `railway` CLI, pruebas de humo y reparto de tareas en pareja.
 
-Probar sin Angular:
-```bash
-curl -X POST http://localhost:8080/api/emails/send -H "Content-Type: application/json" \
-  -d '{"to":"tucorreo@gmail.com","subject":"Hola","message":"Prueba"}'
-```
+## URLs en Producción
 
-## Paso 4: Angular
-```bash
-cd frontend
-npm install
-npm start        # abre http://localhost:4200
-```
+| Componente | Plataforma | URL Pública |
+| :--- | :--- | :--- |
+| **Frontend (Angular)** | Railway | `https://<pendiente-frontend>.up.railway.app` |
+| **Backend (Spring Boot)** | Railway | `https://<pendiente-backend>.up.railway.app` |
+| **Base de Datos** | Railway (MySQL) | Interna en proyecto Railway |
+| **Serverless (Worker)** | Cloudflare Workers | `https://email-worker.<pendiente>.workers.dev` |
 
-## Pruebas del flujo completo
-| Caso                         | Resultado esperado                         |
-|------------------------------|--------------------------------------------|
-| Datos válidos                | 200 y correo en la bandeja (revisa spam)   |
-| Correo con formato inválido  | 400 desde Spring (validación)              |
-| WORKER_SECRET incorrecto     | 502 desde Spring (el Worker responde 401)  |
-| Remitente no verificado      | 502 (SendGrid rechaza)                     |
+## Estructura del Proyecto
 
-## Problemas comunes
-- **Error CORS:** Spring debe estar en marcha y `cors.allowed-origin` debe ser `http://localhost:4200`.
-- **No llega el correo:** revisa spam y que `FROM_EMAIL` esté verificado en SendGrid.
-- **401 del Worker:** el `WORKER_SECRET` de Spring no coincide con el del Worker.
+| Carpeta | Tecnología | Responsabilidad |
+| :--- | :--- | :--- |
+| `Docs/Specs/` | Markdown (SDD) | Especificaciones funcionales, de datos y de despliegue |
+| `frontend/` | Angular 18 | Formulario reactivo y selector de plantillas |
+| `backend/` | Spring Boot 3.3 + JPA + MySQL | Validación, consulta de plantillas en MySQL y cliente hacia el Worker |
+| `worker/` | Cloudflare Worker (JS) | Custodia segura de `SENDGRID_API_KEY` y envío hacia SendGrid |
+
+## Endpoints Disponibles
+
+- `GET /api/plantillas` — Lista las plantillas almacenadas en MySQL.
+- `GET /api/plantillas/{id}` — Obtiene una plantilla específica por identificador.
+- `POST /api/emails/send` — Valida los datos y despacha el correo a través del Cloudflare Worker.
+
+## Resumen de Despliegue por CLI
+
+1. **Cloudflare Worker (`worker/`):**
+   ```bash
+   npx wrangler login
+   npx wrangler secret put SENDGRID_API_KEY
+   npx wrangler secret put FROM_EMAIL
+   npx wrangler secret put WORKER_SECRET
+   npx wrangler deploy
+   ```
+2. **Base de datos, Backend y Frontend (Railway):**
+   ```bash
+   railway login
+   railway init
+   railway add --database mysql
+   railway up
+   railway domain
+   ```
+   *(Ver detalle completo de variables y pasos por servicio en [SPEC-02](Docs/Specs/02-spec-despliegue-cli.md)).*

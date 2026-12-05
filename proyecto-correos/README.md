@@ -8,8 +8,8 @@ Usuario → Angular (Frontend) → Spring Boot + MySQL (Backend) → Cloudflare 
 
 ## Documentación SDD (`Docs/Specs/`)
 
-- **[SPEC-01: Especificación Funcional, Contratos y Persistencia MySQL](Docs/Specs/01-spec.md)** — Arquitectura, esquema de base de datos (`plantillas`), contratos REST y criterios de aceptación.
-- **[SPEC-02: Especificación de Infraestructura y Despliegue por CLI](Docs/Specs/02-spec-despliegue-cli.md)** — Configuración de variables/secretos, comandos `wrangler` y `railway` CLI, pruebas de humo y reparto de tareas en pareja.
+- **[SPEC-01: Especificación Funcional, Contratos y Persistencia MySQL](Docs/Specs/spec_01_funcional_y_mysql.md)** — Arquitectura, esquema de base de datos (`plantillas`), contratos REST y criterios de aceptación.
+- **[SPEC-02: Especificación de Infraestructura y Despliegue por CLI](Docs/Specs/spec_02_despliegue_cli.md)** — Configuración de variables/secretos, comandos `wrangler` y `railway` CLI, pruebas de humo y reparto de tareas en pareja.
 
 ## URLs en Producción
 

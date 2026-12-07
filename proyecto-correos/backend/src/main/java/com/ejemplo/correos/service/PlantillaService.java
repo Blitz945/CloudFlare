@@ -1,33 +1,42 @@
 package com.ejemplo.correos.service;
 
 import com.ejemplo.correos.dto.PlantillaDto;
+import com.ejemplo.correos.entity.Plantilla;
+import com.ejemplo.correos.repository.PlantillaRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Capa de servicio: contiene la lógica, para que el controlador solo
- * reciba/devuelva datos. Las plantillas están en memoria para simplificar;
- * en un proyecto real vendrían de una base de datos.
+ * Capa de servicio: consulta las plantillas médicas almacenadas en MySQL.
  */
 @Service
 public class PlantillaService {
 
-    private final List<PlantillaDto> plantillas = List.of(
-            new PlantillaDto("bienvenida", "Bienvenida",
-                    "¡Bienvenido!", "Hola, gracias por registrarte. Estamos felices de tenerte con nosotros."),
-            new PlantillaDto("recordatorio", "Recordatorio",
-                    "Recordatorio importante", "Hola, te recordamos que tienes una tarea pendiente."),
-            new PlantillaDto("agradecimiento", "Agradecimiento",
-                    "Gracias", "Muchas gracias por tu tiempo y tu apoyo.")
-    );
+    private final PlantillaRepository repository;
+
+    public PlantillaService(PlantillaRepository repository) {
+        this.repository = repository;
+    }
 
     public List<PlantillaDto> listar() {
-        return plantillas;
+        return repository.findAll().stream()
+                .map(this::toDto)
+                .toList();
     }
 
     public Optional<PlantillaDto> buscarPorId(String id) {
-        return plantillas.stream().filter(p -> p.id().equals(id)).findFirst();
+        return repository.findById(id)
+                .map(this::toDto);
+    }
+
+    private PlantillaDto toDto(Plantilla plantilla) {
+        return new PlantillaDto(
+                plantilla.getId(),
+                plantilla.getNombre(),
+                plantilla.getSubject(),
+                plantilla.getMessage()
+        );
     }
 }

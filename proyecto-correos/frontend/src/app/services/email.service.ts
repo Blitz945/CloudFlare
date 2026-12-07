@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 /** Forma de los datos que viajan entre Angular y Spring Boot. */
 export interface EmailRequest { to: string; subject: string; message: string; }
@@ -14,7 +15,7 @@ export interface Plantilla { id: string; nombre: string; subject: string; messag
 @Injectable({ providedIn: 'root' })
 export class EmailService {
   private http = inject(HttpClient);
-  private api = 'http://localhost:8080/api'; // URL de Spring Boot
+  private api = environment.apiUrl;
 
   /** POST /api/emails/send */
   enviar(correo: EmailRequest): Observable<{ ok: boolean; mensaje: string }> {

@@ -1,56 +1,59 @@
-# Sistema de Envío de Correos y Notificaciones
+# MediAlerta — Notificaciones Médicas por Correo
 
-Aplicación web full-stack desarrollada bajo enfoque **SDD (Spec-Driven Development)** con **Angular 18**, **Spring Boot 3.3.5**, **MySQL** y **Cloudflare Workers + SendGrid**, desplegada íntegramente mediante CLI.
+Aplicación web full-stack desarrollada con **SDD (Spec-Driven Development)**: **Angular 18**, **Spring Boot 3.3.5 (Java 17)**, **MySQL 8** y **Cloudflare Workers + SendGrid**, desplegada mediante CLI.
 
 ```text
-Usuario → Angular (Frontend) → Spring Boot + MySQL (Backend) → Cloudflare Worker → SendGrid
+Asistente → Angular → Spring Boot + MySQL → Cloudflare Worker → SendGrid
 ```
 
-## Documentación SDD (`Docs/Specs/`)
+## Especificaciones SDD (`Docs/Specs/`)
 
-- **[SPEC-01: Especificación Funcional, Contratos y Persistencia MySQL](Docs/Specs/spec_01_funcional_y_mysql.md)** — Arquitectura, esquema de base de datos (`plantillas`), contratos REST y criterios de aceptación.
-- **[SPEC-02: Especificación de Infraestructura y Despliegue por CLI](Docs/Specs/spec_02_despliegue_cli.md)** — Configuración de variables/secretos, comandos `wrangler` y `railway` CLI, pruebas de humo y reparto de tareas en pareja.
+Cada spec tiene `spec.md` (qué), `plan.md` (cómo) y `tasks.md` (tareas).
 
-## URLs en Producción
+| Spec | Contenido |
+| :--- | :--- |
+| [001 — Temática y requisitos](Docs/Specs/001-tematica-y-requisitos/spec.md) | Producto, historias de usuario y comportamiento de la interfaz |
+| [002 — Base de datos MySQL](Docs/Specs/002-base-de-datos-mysql/spec.md) | Tabla `plantillas`, JPA y plantillas médicas |
+| [003 — API y Worker](Docs/Specs/003-api-backend-y-worker/spec.md) | Contratos REST, seguridad y pruebas locales |
+| [004 — Frontend Angular](Docs/Specs/004-frontend-angular/spec.md) | Interfaz MediAlerta y entornos |
+| [005 — Despliegue CLI](Docs/Specs/005-despliegue-cli/spec.md) | Docker, Railway, Cloudflare y pruebas de humo |
 
-| Componente | Plataforma | URL Pública |
-| :--- | :--- | :--- |
-| **Frontend (Angular)** | Railway | `https://<pendiente-frontend>.up.railway.app` |
-| **Backend (Spring Boot)** | Railway | `https://<pendiente-backend>.up.railway.app` |
-| **Base de Datos** | Railway (MySQL) | Interna en proyecto Railway |
-| **Serverless (Worker)** | Cloudflare Workers | `https://email-worker.<pendiente>.workers.dev` |
-
-## Estructura del Proyecto
+## Estructura
 
 | Carpeta | Tecnología | Responsabilidad |
 | :--- | :--- | :--- |
-| `Docs/Specs/` | Markdown (SDD) | Especificaciones funcionales, de datos y de despliegue |
-| `frontend/` | Angular 18 | Formulario reactivo y selector de plantillas |
-| `backend/` | Spring Boot 3.3 + JPA + MySQL | Validación, consulta de plantillas en MySQL y cliente hacia el Worker |
-| `worker/` | Cloudflare Worker (JS) | Custodia segura de `SENDGRID_API_KEY` y envío hacia SendGrid |
+| `backend/` | Spring Boot + JPA + MySQL | Plantillas, validación y cliente hacia el Worker |
+| `frontend/` | Angular 18 + Nginx | Formulario y selector de plantillas |
+| `worker/` | Cloudflare Worker (JS) | Custodia de la API key y envío por SendGrid |
+| `Docs/Specs/` | Markdown | Especificaciones SDD |
 
-## Endpoints Disponibles
+## Endpoints
 
-- `GET /api/plantillas` — Lista las plantillas almacenadas en MySQL.
-- `GET /api/plantillas/{id}` — Obtiene una plantilla específica por identificador.
-- `POST /api/emails/send` — Valida los datos y despacha el correo a través del Cloudflare Worker.
+- `GET /api/plantillas` — Lista las plantillas médicas.
+- `GET /api/plantillas/{id}` — Obtiene una plantilla.
+- `POST /api/emails/send` — Valida y envía el correo vía Worker.
 
-## Resumen de Despliegue por CLI
+## Ejecución Local (resumen)
 
-1. **Cloudflare Worker (`worker/`):**
-   ```bash
-   npx wrangler login
-   npx wrangler secret put SENDGRID_API_KEY
-   npx wrangler secret put FROM_EMAIL
-   npx wrangler secret put WORKER_SECRET
-   npx wrangler deploy
-   ```
-2. **Base de datos, Backend y Frontend (Railway):**
-   ```bash
-   railway login
-   railway init
-   railway add --database mysql
-   railway up
-   railway domain
-   ```
-   *(Ver detalle completo de variables y pasos por servicio en [SPEC-02](Docs/Specs/02-spec-despliegue-cli.md)).*
+1. MySQL Server 8 activo en el PC (usuario `root`).
+2. Worker: `cd worker` → `npx wrangler dev` (requiere `.dev.vars`).
+3. Backend: `cd backend` → definir `SPRING_DATASOURCE_PASSWORD` y `WORKER_SECRET` → `mvn spring-boot:run`.
+4. Frontend: `cd frontend` → `npm install` → `npm start` → `http://localhost:4200`.
+
+Detalle completo en la [Spec 003](Docs/Specs/003-api-backend-y-worker/plan.md).
+
+## URLs en Producción
+
+| Componente | Plataforma | URL |
+| :--- | :--- | :--- |
+| Frontend | Railway | `https://<pendiente-frontend>.up.railway.app` |
+| Backend | Railway | `https://<pendiente-backend>.up.railway.app` |
+| Base de datos | Railway MySQL | Red interna |
+| Worker | Cloudflare | `https://email-worker.<pendiente>.workers.dev` |
+
+## Equipo
+
+| Integrante | Responsabilidad |
+| :--- | :--- |
+| Integrante 1 | Backend, MySQL y Worker (Specs 001 a 003) |
+| Integrante 2 | Frontend y despliegue (Specs 004 y 005) |

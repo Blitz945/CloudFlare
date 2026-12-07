@@ -1,8 +1,9 @@
-# Nunca subas claves ni dependencias
-.dev.vars
-.env
 node_modules/
-target/
 dist/
-.wrangler/
 .angular/
+target/
+*.iml
+.idea/
+.dev.vars
+.wrangler/
+.vscode/
